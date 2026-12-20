@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Seller &amp; Money Tracker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Money Tracker">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+<style>
+:root{--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--acc:#0f766e;--acc2:#ccfbf1;--neg:#b91c1c;--pos:#15803d;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
+h1{font-size:22px;margin:0}h2{margin:0 0 6px;font-size:18px}h3{margin:0 0 10px;font-size:15px}
+#app{min-height:100vh;display:block}
+aside{display:none}
+main{max-width:1120px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.hd .m{margin-top:2px}.ctl{display:flex;gap:8px}.ctl select{min-height:40px;width:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.card>h3{margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi .v{font-size:21px;font-weight:700;margin-top:2px}.kpi.hero{grid-column:1/-1;background:var(--ink);color:#fff;border-color:var(--ink)}
+.kpi.hero .m{color:#94a3b8}.kpi.hero .v{font-size:32px}
+.m{font-size:13px;color:var(--mut)}.t{font-weight:600}.neg{color:var(--neg)}.pos{color:var(--pos)}
+.two{display:grid;grid-template-columns:1fr;gap:0 12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}.tap{cursor:pointer}.tap:hover{background:#f8fafc}
+.row>div:first-child{min-width:0}.row .t,.row .m{overflow-wrap:anywhere}
+.bar{height:8px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border:1px solid var(--acc);border-radius:10px;background:var(--acc);color:#fff;cursor:pointer}
+button.g{background:#fff;color:var(--acc)}button.d{background:#fff;color:var(--neg);border-color:var(--neg)}button.sm{min-height:36px;padding:0 12px;font-size:14px}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #5eead4;outline-offset:2px}
+input,select{width:100%;font:inherit;min-height:44px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:var(--ink)}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px;font-weight:600}
+form button{width:100%;margin-top:10px}
+.chart svg{width:100%;height:auto;display:block}.leg{display:flex;gap:14px;margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--acc2);color:#115e59;font-weight:600;margin-left:6px}
+.empty{text-align:center;padding:26px 10px;color:var(--mut)}.empty button{margin-top:12px}
+nav.bot{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.bot button{flex:1;border:0;border-radius:0;background:none;color:var(--mut);min-height:58px;padding:6px 0;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.bot button.on{color:var(--acc)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mod{position:fixed;inset:0;background:#0f172a99;display:none;align-items:flex-end;z-index:9}#mod.on{display:flex}
+#mod>div{background:#fff;width:100%;max-width:520px;margin:0 auto;padding:18px;border-radius:16px 16px 0 0;max-height:92vh;overflow:auto}
+#toast{position:fixed;top:14px;left:12px;right:12px;max-width:480px;margin:auto;background:var(--ink);color:#fff;padding:12px 14px;border-radius:10px;display:none;z-index:10;font-size:14px}
+.login{max-width:380px;margin:9vh auto;padding:0 14px}.login img{width:56px;height:56px;border-radius:14px;display:block;margin:0 auto 14px}.login h2{text-align:center}
+.tb{width:100%;border-collapse:collapse;font-size:14px}.tb th,.tb td{padding:9px 4px;text-align:right;border-bottom:1px solid var(--line)}.tb th{color:var(--mut);font-weight:600}.tb th:first-child,.tb td:first-child{text-align:left;overflow-wrap:anywhere}
+@media(min-width:900px){
+#app{display:grid;grid-template-columns:240px 1fr}
+aside{display:flex;flex-direction:column;gap:4px;background:var(--ink);color:#fff;padding:20px 14px;position:sticky;top:0;height:100vh}
+aside .br{display:flex;align-items:center;gap:10px;font-weight:700;margin:0 6px 20px}aside .br img{width:34px;height:34px;border-radius:8px}
+aside button{display:flex;align-items:center;gap:10px;justify-content:flex-start;background:none;border:0;color:#cbd5e1;min-height:42px}
+aside button.on{background:#1e293b;color:#fff}aside button:hover{background:#1e293b}aside .sp{flex:1}
+aside button.ins{background:var(--acc);color:#fff;justify-content:center}
+main{padding:28px 32px;width:100%}nav.bot{display:none}
+.kpis{grid-template-columns:repeat(4,1fr)}.kpi.hero{grid-column:span 2}.two{grid-template-columns:1fr 1fr}
+.acts{max-width:480px}#mod{align-items:center}#mod>div{border-radius:16px}}
+</style></head><body>
+<div id="app"></div><div id="mod"></div><div id="toast"></div>
+<script>
+const KINDS=['Cash','Mobile money','Bank','Savings','Investment'],SPEND=['Cash','Mobile money','Bank'],
+IN=['Salary / Commission','Other income'],OUT=['Transport','Airtime & Data','Food','Rent','Bills','Shop supplies','Family','Other'];
+let S={cur:localStorage.getItem('mt_cur')||'RWF',owners:[],wallets:[],products:[],tx:[],sales:[],users:[],ad:false,email:''},sb;
+let tab='dash',OF='all',RG='30',lastW='',ip=null,q='';
+const $=s=>document.querySelector(s),fm=n=>Math.round(+n||0).toLocaleString('en-US'),
+esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
+uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3),
+ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),today=()=>ymd(new Date()),
+sum=(a,f)=>a.reduce((x,y)=>x+f(y),0),own=id=>S.owners.find(o=>o.id===id),wal=id=>S.wallets.find(w=>w.id===id),prod=id=>S.products.find(p=>p.id===id),
+friendly=m=>/duplicate key/.test(m)?'That name is already used':/foreign key|violates/.test(m)?'This is linked to other records. Delete or edit those first.':m,
+bad=m=>(toast(friendly(m),1),false),
+iso=d=>{if(!d||d===today())return new Date().toISOString();const[y,m,k]=d.split('-').map(Number);return new Date(y,m-1,k,12).toISOString()},
+run=async(p,m)=>{const{error}=await p;if(error)return bad(error.message);await load();toast(m||'Saved');return true};
+function toast(m,e){const t=$('#toast');t.textContent=m;t.style.background=e?'#b91c1c':'';t.style.display='block';clearTimeout(window._t);window._t=setTimeout(()=>t.style.display='none',e?5000:1800)}
+function bals(){const b={};S.wallets.forEach(w=>b[w.id]=+w.opening||0);S.tx.forEach(t=>{if(t.w in b)b[t.w]+=t.amt});return b}
+const wopts=k=>{const b=bals();return S.wallets.filter(w=>!k||k.includes(w.kind)).map(w=>[w.id,`${w.name} (${(own(w.owner)||{}).name}) · ${fm(b[w.id])}`])};
+function from(){const d=new Date();if(RG==='all')return'0000';if(RG==='m')d.setDate(1);else d.setDate(d.getDate()-(+RG-1));return ymd(d)}
+const ico=p=>`<svg class="i" viewBox="0 0 24 24"><path d="${p}"/></svg>`,
+IC={dash:'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',wal:'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l2-3h12v3M16 14h2',prod:'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',act:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',set:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12h2M3 12h2M12 3v2M12 19v2M17 7l1.5-1.5M5.5 18.5L7 17M17 17l1.5 1.5M5.5 5.5L7 7'};
+const NAV=[['dash','Dashboard'],['wal','Wallets'],['prod','Sell'],['act','Activity'],['set','Settings']];
+
+const nav=()=>NAV.concat(S.ad?[['adm','Admin']]:[]);IC.adm='M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8';
+/* ---------- modal form ---------- */
+function X(){$('#mod').classList.remove('on')}
+function modal(t,F,ok,del,note){
+ $('#mod').innerHTML=`<div><h2>${t}</h2>${note?`<p class="m">${note}</p>`:''}<form id="fm">${F.map((f,i)=>`<label>${f.l}${f.t==='select'?`<select name="${f.k}">${f.o.map(o=>`<option value="${esc(o[0])}"${o[0]==f.v?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`:`<input name="${f.k}" type="${f.t||'text'}" value="${esc(f.v==null?'':f.v)}"${f.t==='number'?' step="any" inputmode="decimal"':''}${f.dl?` list="dl${i}"`:''}${f.p?` placeholder="${esc(f.p)}"`:''}>${f.dl?`<datalist id="dl${i}">${f.dl.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:''}`}</label>`).join('')}<button>Save</button><button type="button" class="g" data-a="close">Cancel</button>${del?'<button type="button" class="d" id="del">Delete</button>':''}</form></div>`;
+ $('#mod').classList.add('on');
+ $('#fm').onsubmit=async e=>{e.preventDefault();const b=e.submitter||e.target.querySelector('button');b.disabled=true;const r=await ok(Object.fromEntries(new FormData(e.target)));if(r===false)b.disabled=false;else X()};
+ if(del)$('#del').onclick=async()=>{if(confirm('Delete this? This cannot be undone.')){if(await del()!==false)X()}}}
+
+/* ---------- money in / out / move ---------- */
+function ent(d){if(!S.wallets.length)return bad('Add a wallet first');const i=d==='in';
+ modal(i?'Money in':'Money out',[{k:'amount',l:'Amount',t:'number'},{k:'w',l:i?'Received into':'Taken from',t:'select',o:wopts(),v:lastW},{k:'cat',l:'What for?',dl:i?IN:OUT,v:i?IN[0]:OUT[0]},{k:'date',l:'Date',t:'date',v:today()},{k:'note',l:'Note (optional)'}],v=>{
+  const a=+v.amount;if(!(a>0))return bad('Enter an amount above 0');lastW=v.w;
+  return run(sb.rpc('money',{p_dir:d,p_amount:a,p_cat:v.cat.trim()||'Other',p_wallet:v.w,p_note:v.note.trim(),p_date:iso(v.date)}))})}
+function mov(){if(S.wallets.length<2)return bad('You need two wallets to move money');const o=wopts();
+ modal('Move money',[{k:'f',l:'From',t:'select',o,v:lastW},{k:'o',l:'To',t:'select',o,v:(o.find(x=>x[0]!==lastW)||o[0])[0]},{k:'amount',l:'Amount',t:'number'},{k:'date',l:'Date',t:'date',v:today()},{k:'note',l:'Note (optional)'}],v=>{
+  const a=+v.amount;if(!(a>0))return bad('Enter an amount above 0');if(v.f===v.o)return bad('Choose two different wallets');
+  return run(sb.rpc('move_money',{p_from:v.f,p_to:v.o,p_amount:a,p_note:v.note.trim(),p_date:iso(v.date)}),'Moved')},null,'Takes from one wallet and adds to another, for example Business to Personal, or into savings.')}
+
+/* ---------- wallets & owners ---------- */
+function wf(id){const w=id&&wal(id),b=bals();if(!S.owners.length)return bad('Add an owner first');
+ modal(w?'Edit wallet':'Add a wallet',[{k:'name',l:'Name',v:w?w.name:'',p:'e.g. MTN MoMo'},{k:'owner',l:'Owner',t:'select',o:S.owners.map(o=>[o.id,o.name]),v:w?w.owner:S.owners[0].id},{k:'kind',l:'Type',t:'select',o:KINDS.map(k=>[k,k]),v:w?w.kind:'Cash'},{k:'bal',l:w?'Actual balance now':'Money in it now',t:'number',v:w?Math.round(b[id]):0}],async v=>{
+  if(!v.name.trim())return bad('Enter a name');const a=+v.bal||0,r={name:v.name.trim(),owner_id:v.owner,kind:v.kind};
+  if(!w)return run(sb.from('wallets').insert({...r,opening:a}),'Wallet added');
+  if(!await run(sb.from('wallets').update(r).eq('id',id)))return false;
+  if(a!==Math.round(b[id]))return run(sb.rpc('set_balance',{p_wallet:id,p_actual:a}),'Balance corrected')},
+ w?()=>run(sb.from('wallets').delete().eq('id',id),'Wallet deleted'):null,
+ w?'If the balance differs from what the wallet really holds, change it. The difference is saved as a balance correction, not income or expense.':'')}
+function of(id){const o=id&&own(id);
+ modal(o?'Edit owner':'Add an owner',[{k:'name',l:'Name',v:o?o.name:'',p:'e.g. Business, Personal, Aline'}],v=>{
+  if(!v.name.trim())return bad('Enter a name');const n={name:v.name.trim()};return run(o?sb.from('owners').update(n).eq('id',id):sb.from('owners').insert(n))},
+ o?()=>{if(S.owners.length<2)return bad('Keep at least one owner');if(S.wallets.some(w=>w.owner===id))return bad('Move or delete this owner’s wallets first');if(OF===id)OF='all';return run(sb.from('owners').delete().eq('id',id),'Owner deleted')}:null,'An owner is whose money a wallet holds. Use them to see each owner’s balance and profit separately.')}
+
+/* ---------- products ---------- */
+function pf(id){const p=id&&prod(id);
+ modal(p?'Edit product':'New product',[{k:'name',l:'Name',v:p?p.name:'',p:'Screen protector - iPhone 13'},{k:'buy',l:'Buying price',t:'number',v:p?p.buy:''},{k:'sell',l:'Selling price',t:'number',v:p?p.sell:''},{k:'qty',l:p?'In stock':'Stock you already have',t:'number',v:p?p.qty:0},{k:'low',l:'Low-stock warning at',t:'number',v:p?p.low:3}],async v=>{
+  if(!v.name.trim())return bad('Enter a name');const r={name:v.name.trim(),buy:+v.buy||0,sell:+v.sell||0,low:Math.max(0,Math.round(+v.low||0))},n=Math.max(0,Math.round(+v.qty||0));
+  if(p){if(!await run(sb.from('products').update(r).eq('id',id)))return false;if(n!==p.qty)return run(sb.rpc('set_stock',{p_product:id,p_qty:n}),'Saved')}
+  else{const{data,error}=await sb.from('products').insert(r).select('id').single();if(error)return bad(error.message);
+   if(n>0){const e=await sb.rpc('set_stock',{p_product:data.id,p_qty:n});if(e.error)return bad(e.error.message)}await load();toast('Product saved')}},
+ p?()=>run(sb.from('products').delete().eq('id',id),'Product deleted'):null,p?'Past sales stay in your reports when you delete a product.':'')}
+function sf(id){const p=prod(id);if(!S.wallets.length)return bad('Add a wallet first');
+ modal('Sell '+esc(p.name),[{k:'qty',l:`Quantity (${p.qty} in stock)`,t:'number',v:1},{k:'price',l:'Selling price each',t:'number',v:p.sell},{k:'cust',l:'Customer (optional)'},{k:'w',l:'Money went into',t:'select',o:wopts(SPEND),v:lastW},{k:'date',l:'Date',t:'date',v:today()}],v=>{
+  const n=Math.round(+v.qty),pr=+v.price;if(!(n>0))return bad('Enter a quantity');if(n>p.qty)return bad('Only '+p.qty+' in stock');if(!(pr>=0)||v.price==='')return bad('Enter a price');lastW=v.w;
+  return run(sb.rpc('sell',{p_product:id,p_qty:n,p_price:pr,p_wallet:v.w,p_customer:v.cust.trim(),p_date:iso(v.date)}),'Sale saved')})}
+function rf(id){const p=prod(id);if(!S.wallets.length)return bad('Add a wallet first');
+ modal('Restock '+esc(p.name),[{k:'qty',l:'How many did you buy?',t:'number'},{k:'cost',l:'Cost each',t:'number',v:p.buy},{k:'w',l:'Paid from',t:'select',o:wopts(SPEND),v:lastW},{k:'date',l:'Date',t:'date',v:today()}],v=>{
+  const n=Math.round(+v.qty),c=+v.cost;if(!(n>0))return bad('Enter a quantity');if(!(c>=0))return bad('Enter the cost');lastW=v.w;
+  return run(sb.rpc('restock',{p_product:id,p_qty:n,p_cost:c,p_wallet:v.w,p_date:iso(v.date)}),'Stock added')},null,`At ${fm(p.sell)} each, every unit you add can return ${fm(p.sell-p.buy)} profit.`)}
+
+/* ---------- edit / delete any activity ---------- */
+function esale(sid){const s=S.sales.find(x=>x.id===sid);if(!s)return;
+ modal('Edit sale',[{k:'qty',l:'Quantity',t:'number',v:s.qty},{k:'price',l:'Selling price each',t:'number',v:s.price},{k:'cust',l:'Customer',v:s.cust},{k:'w',l:'Money went into',t:'select',o:wopts(),v:s.w},{k:'date',l:'Date',t:'date',v:s.date}],v=>{
+  const n=Math.round(+v.qty),pr=+v.price;if(!(n>0)||!(pr>=0)||v.price==='')return bad('Check quantity and price');
+  return run(sb.rpc('edit_sale',{p_sale:sid,p_qty:n,p_price:pr,p_wallet:v.w,p_customer:v.cust.trim(),p_date:v.date===s.date?s.at:iso(v.date)}))},
+ ()=>run(sb.from('sales').delete().eq('id',sid),'Sale deleted'),'Changing the quantity updates your stock automatically.')}
+function etx(id){const t=S.tx.find(x=>x.id===id);if(!t)return;if(t.kind==='sale')return esale(t.ref);
+ const dt=v=>v.date===t.date?t.at:iso(v.date),a=Math.abs(t.amt);
+ if(t.kind==='move')return modal('Edit move',[{k:'amount',l:'Amount',t:'number',v:a},{k:'date',l:'Date',t:'date',v:t.date},{k:'note',l:'Note',v:t.note}],v=>{const n=+v.amount;if(!(n>0))return bad('Enter an amount above 0');return run(sb.from('moves').update({amount:n,note:v.note.trim(),created_at:dt(v)}).eq('id',t.ref))},()=>run(sb.from('moves').delete().eq('id',t.ref),'Deleted'));
+ if(t.kind==='restock'&&t.sid)return modal('Edit restock',[{k:'qty',l:'How many did you buy?',t:'number',v:t.qty},{k:'cost',l:'Cost each',t:'number',v:Math.round(a/t.qty*100)/100},{k:'w',l:'Paid from',t:'select',o:wopts(),v:t.w},{k:'date',l:'Date',t:'date',v:t.date}],v=>{const n=Math.round(+v.qty),c=+v.cost;if(!(n>0)||!(c>=0))return bad('Check quantity and cost');return run(sb.rpc('edit_restock',{p_stock:t.sid,p_qty:n,p_cost:c,p_wallet:v.w,p_date:dt(v)}))},()=>run(sb.rpc('delete_restock',{p_stock:t.sid}),'Deleted'),'Changing the quantity updates your stock automatically.');
+ modal('Edit '+(t.kind==='in'?'money in':t.kind==='out'?'money out':t.kind==='adj'?'balance correction':'entry'),[{k:'amount',l:'Amount',t:'number',v:a},{k:'w',l:'Wallet',t:'select',o:wopts(),v:t.w},{k:'cat',l:'Category',dl:t.amt>0?IN:OUT,v:t.cat},{k:'date',l:'Date',t:'date',v:t.date},{k:'note',l:'Note',v:t.note}],v=>{
+  const n=+v.amount;if(!(n>0))return bad('Enter an amount above 0');return run(sb.from('ledger').update({amount:n,wallet_id:v.w,category:v.cat.trim()||t.cat,note:v.note.trim(),created_at:dt(v)}).eq('id',id))},()=>run(sb.from('ledger').delete().eq('id',id),'Deleted'))}
+
+/* ---------- views ---------- */
+const kpi=(l,v,c,h)=>`<div class="kpi${h?' hero':''}"><div class="m">${l}</div><div class="v ${c||''}">${v}</div></div>`;
+const none=(m,b)=>`<div class="empty">${m}${b||''}</div>`;
+const acts=`<div class="acts"><button data-a="in">Money in</button><button class="d" data-a="out">Money out</button><button class="g" data-a="move">Move</button></div>`;
+function chart(ids,n){const days=[];for(let i=n-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(ymd(d))}
+ const r=days.map(d=>{const s=S.sales.filter(x=>x.date===d&&ids.has(x.w));return[sum(s,x=>x.qty*x.price),sum(s,x=>x.qty*(x.price-x.buy))]}),mx=Math.max(1,...r.map(x=>x[0])),W=600,H=150,bw=W/n;
+ return `<div class="chart"><svg viewBox="0 0 ${W} ${H+18}" role="img" aria-label="Daily sales and profit">`+r.map((x,i)=>{const h=x[0]/mx*H,g=Math.max(0,x[1])/mx*H,px=i*bw+bw*.15;return `<rect x="${px}" y="${H-h}" width="${bw*.7}" height="${h}" rx="2" fill="#99d5cf"><title>${days[i]}: sales ${fm(x[0])}, profit ${fm(x[1])}</title></rect><rect x="${px}" y="${H-g}" width="${bw*.7}" height="${g}" rx="2" fill="#0f766e"/>`}).join('')+`<text x="0" y="${H+14}" font-size="11" fill="#64748b">${days[0].slice(5)}</text><text x="${W}" y="${H+14}" font-size="11" text-anchor="end" fill="#64748b">${days[n-1].slice(5)}</text></svg><div class="leg m"><span><i style="background:#99d5cf"></i>Sales</span><span><i style="background:#0f766e"></i>Profit</span></div></div>`}
+function wlist(os,b){return os.map(o=>{const L=S.wallets.filter(w=>w.owner===o.id);return `<div class="card"><h3>${esc(o.name)}<span class="pill">${fm(sum(L,w=>b[w.id]))}</span></h3>`+(L.map(w=>`<div class="row tap" data-a="ew" data-id="${w.id}"><div><div class="t">${esc(w.name)}</div><div class="m">${w.kind}</div></div><div class="t ${b[w.id]<0?'neg':''}">${fm(b[w.id])}</div></div>`).join('')||'<div class="m">No wallets yet.</div>')+'</div>'}).join('')}
+const V={
+dash(){const b=bals(),ws=S.wallets.filter(w=>OF==='all'||w.owner===OF),ids=new Set(ws.map(w=>w.id)),tot=sum(ws,w=>b[w.id]),sv=sum(ws.filter(w=>w.kind==='Savings'||w.kind==='Investment'),w=>b[w.id]),f=from(),
+ tx=S.tx.filter(t=>ids.has(t.w)&&t.date>=f),sl=S.sales.filter(s=>ids.has(s.w)&&s.date>=f),rev=sum(sl,s=>s.qty*s.price),gp=sum(sl,s=>s.qty*(s.price-s.buy)),exp=-sum(tx.filter(t=>t.kind==='out'),t=>t.amt),net=gp-exp,
+ cats={};tx.filter(t=>t.kind==='out').forEach(t=>cats[t.cat]=(cats[t.cat]||0)-t.amt);const cl=Object.entries(cats).sort((a,c)=>c[1]-a[1]).slice(0,6),cm=cl.length?cl[0][1]:1,
+ low=S.products.filter(p=>p.qty<=p.low),n=RG==='7'?7:RG==='m'?new Date().getDate():30;
+ return `<div class="hd"><div><h1>Dashboard</h1><div class="m">Amounts in ${esc(S.cur)}</div></div><div class="ctl"><select data-s="OF" aria-label="Owner"><option value="all">All owners</option>${S.owners.map(o=>`<option value="${o.id}"${OF===o.id?' selected':''}>${esc(o.name)}</option>`).join('')}</select><select data-s="RG" aria-label="Period">${[['7','Last 7 days'],['30','Last 30 days'],['m','This month'],['all','All time']].map(([v,l])=>`<option value="${v}"${RG===v?' selected':''}>${l}</option>`).join('')}</select></div></div>`
+ +(S.wallets.length?'':`<div class="card">${none('Start by adding the wallets that hold your money, like Cash or MoMo, and set each one’s balance.','<br><button data-a="addw">Add your first wallet</button>')}</div>`)
+ +`<div class="kpis">${kpi('Real money I own',fm(tot),tot<0?'neg':'',1)}${kpi('Spendable',fm(tot-sv))}${kpi('Savings and investments',fm(sv))}${kpi('Sales',fm(rev))}${kpi('Profit on sales',fm(gp),'pos')}${kpi('Expenses',fm(exp))}${kpi('Profit after expenses',fm(net),net<0?'neg':'pos')}</div>`+acts
+ +`<div class="card"><h3>Sales and profit per day</h3>${chart(ids,n)}</div><div class="two"><div class="card"><h3>Where money went</h3>${cl.map(([c,v])=>`<div style="margin-bottom:10px"><div class="row" style="padding:0;border:0"><span>${esc(c)}</span><span class="t">${fm(v)}</span></div><div class="bar"><i style="width:${v/cm*100}%"></i></div></div>`).join('')||'<div class="m">No expenses in this period.</div>'}</div>
+ <div class="card"><h3>Low stock</h3>${low.map(p=>`<div class="row"><span>${esc(p.name)}</span><span class="neg t">${p.qty} left</span></div>`).join('')||'<div class="m">All products are above their warning level.</div>'}</div></div>
+ <div class="card"><h3>Balance by owner</h3>${S.owners.map(o=>{const v=sum(S.wallets.filter(w=>w.owner===o.id),w=>b[w.id]),all=sum(S.wallets,w=>b[w.id])||1;return `<div style="margin-bottom:10px"><div class="row" style="padding:0;border:0"><span>${esc(o.name)}</span><span class="t">${fm(v)}</span></div><div class="bar"><i style="width:${Math.max(0,v/all*100)}%"></i></div></div>`}).join('')}</div>`},
+wal(){const b=bals();return `<div class="hd"><div><h1>Wallets</h1><div class="m">Tap a wallet to edit it or set its real balance</div></div><button data-a="addw">Add wallet</button></div>${acts}<div class="two">${wlist(S.owners,b)}</div>`},
+prod(){return `<div class="hd"><div><h1>Sell</h1><div class="m">Products, stock and sales</div></div><button data-a="addp">New product</button></div><div class="two">`+(S.products.map(p=>{const m=p.sell>0?(p.sell-p.buy)/p.sell*100:0;return `<div class="card"><div class="row" style="padding-top:0"><div><div class="t">${esc(p.name)}</div><div class="m">Buy ${fm(p.buy)} · sell ${fm(p.sell)} · profit ${fm(p.sell-p.buy)} each (${m.toFixed(0)}%)</div><div class="m ${p.qty<=p.low?'neg t':''}">${p.qty} in stock</div></div></div><div class="acts" style="grid-template-columns:repeat(3,1fr);margin:10px 0 0;max-width:none"><button ${p.qty<1?'disabled':''} data-a="sell" data-id="${p.id}">Sell</button><button class="g" data-a="rs" data-id="${p.id}">Restock</button><button class="g" data-a="ep" data-id="${p.id}">Edit</button></div></div>`}).join('')||`<div class="card" style="grid-column:1/-1">${none('No products yet.','<br><button data-a="addp">Add your first product</button>')}</div>`)+'</div>'},
+act(){return `<div class="hd"><div><h1>Activity</h1><div class="m">Tap any line to edit or delete it</div></div></div><input id="q" type="search" placeholder="Search category, note or wallet" value="${esc(q)}" aria-label="Search activity" style="margin-bottom:12px"><div class="card" id="lst">${actList()}</div>`},
+set(){const std=matchMedia('(display-mode: standalone)').matches;return `<div class="hd"><div><h1>Settings</h1><div class="m">Signed in as ${esc(S.email)}</div></div></div><div class="two"><div class="card"><h3>Owners</h3>${S.owners.map(o=>`<div class="row tap" data-a="eo" data-id="${o.id}"><div><div class="t">${esc(o.name)}</div><div class="m">${S.wallets.filter(w=>w.owner===o.id).length} wallets</div></div><span class="m">Edit</span></div>`).join('')}<button class="g" style="margin-top:10px;width:100%" data-a="addo">Add owner</button><label>Currency label<input id="cur" value="${esc(S.cur)}"></label></div>
+<div class="card"><h3>Your data</h3><div class="m" style="margin-bottom:10px">Your data is saved in your account, so it follows you to any device you sign in on.</div><button class="g" style="width:100%;margin-bottom:8px" data-a="bk">Download backup (.json)</button><button class="g" style="width:100%;margin-bottom:8px" data-a="csv">Download activity (.csv)</button><button class="d" style="width:100%" data-a="so">Sign out</button></div>
+<div class="card"><h3>Install app</h3>${std?'<div class="m">This app is installed.</div>':ip?'<button style="width:100%" data-a="ins">Install on this device</button>':'<div class="m">Open the browser menu and choose Install app or Add to Home Screen. On iPhone, tap Share, then Add to Home Screen.</div>'}</div></div>`},
+adm(){return `<div class="hd"><div><h1>Admin</h1><div class="m">Every account, read only. You can change only your own data.</div></div></div><div class="card"><div style="overflow-x:auto"><table class="tb"><tr><th>User</th><th>Money</th><th>Sales</th><th>Products</th></tr>${S.users.map(u=>`<tr><td>${esc(u.email)}</td><td>${fm(u.money)}</td><td>${fm(u.sales)}</td><td>${u.products}</td></tr>`).join('')}</table></div></div>`}};
+function actList(){const s=q.trim().toLowerCase(),L=S.tx.filter(t=>t.kind!=='move'||t.amt<0).filter(t=>!s||[t.cat,t.note,(wal(t.w)||{}).name].join(' ').toLowerCase().includes(s)).slice().reverse().sort((a,c)=>a.date<c.date?1:a.date>c.date?-1:0).slice(0,150);
+ return L.map(t=>{const w=(wal(t.w)||{}).name||'Removed wallet',tw=t.kind==='move'?(wal(t.to)||{}).name:'';return `<div class="row tap" data-a="etx" data-id="${t.id}"><div><div class="t">${esc(t.kind==='move'?'Move: '+w+' to '+tw:t.cat)}</div><div class="m">${t.date} · ${esc(t.kind==='move'?t.note:w+(t.note?' · '+t.note:''))}</div></div><div class="t ${t.kind==='move'?'':t.amt<0?'neg':'pos'}">${t.kind==='move'?'':t.amt<0?'-':'+'}${fm(Math.abs(t.amt))}</div></div>`}).join('')||none('Nothing here yet.')}
+function R(){$('#app').innerHTML=`<aside><div class="br"><img src="icon-192.png" alt="">Money Tracker</div>${nav().map(([k,n])=>`<button class="${k===tab?'on':''}" data-a="tab" data-id="${k}">${ico(IC[k])}${n}</button>`).join('')}<div class="sp"></div>${ip?'<button class="ins" data-a="ins">Install app</button>':''}</aside><main>${V[tab]()}</main><nav class="bot">${nav().map(([k,n])=>`<button class="${k===tab?'on':''}" data-a="tab" data-id="${k}">${ico(IC[k])}${n}</button>`).join('')}</nav>`}
+
+/* ---------- data layer ---------- */
+const SUPABASE_URL='https://yuauiwbzfnqutdycjtzm.supabase.co',SUPABASE_KEY='sb_publishable_OHNmgL8K54UNqT42jlh4gA_ufea-6lt',CFG={u:SUPABASE_URL||localStorage.getItem('mt_url')||'',k:SUPABASE_KEY||localStorage.getItem('mt_key')||''};
+async function pg(f){let o=[],i=0;for(;;){const{data,error}=await f().range(i,i+999);if(error)throw error;o=o.concat(data);if(data.length<1000)return o;i+=1000}}
+async function load(){
+ try{const u=(await sb.auth.getUser()).data.user;if(!u)return login();const id=u.id,own_=t=>()=>sb.from(t).select('*').eq('user_id',id);
+  const [ow,w,p,l,m,s,st,pr]=await Promise.all([pg(()=>sb.from('owners').select('*').eq('user_id',id).order('created_at')),pg(()=>sb.from('wallets').select('*').eq('user_id',id).order('name')),pg(()=>sb.from('product_stock').select('*').eq('user_id',id).order('name')),pg(()=>sb.from('ledger').select('*').eq('user_id',id)),pg(()=>sb.from('moves').select('*').eq('user_id',id)),pg(()=>sb.from('sales').select('*').eq('user_id',id)),pg(()=>sb.from('stock_moves').select('id,qty').eq('user_id',id).eq('kind','restock')),sb.from('profiles').select('is_admin').eq('id',id).single()]);
+  const D=x=>ymd(new Date(x)),sq={};st.forEach(x=>sq[x.id]=x.qty);
+  S.owners=ow.map(o=>({id:o.id,name:o.name}));S.wallets=w.map(x=>({id:x.id,name:x.name,owner:x.owner_id,kind:x.kind,opening:+x.opening}));
+  S.products=p.map(x=>({id:x.id,name:x.name,buy:+x.buy,sell:+x.sell,low:x.low,qty:x.qty}));
+  S.tx=l.map(x=>({id:x.id,date:D(x.created_at),at:x.created_at,w:x.wallet_id,amt:(x.dir==='in'?1:-1)*+x.amount,cat:x.category||'',note:x.note||'',kind:x.sale_id?'sale':(x.stock_id||x.category==='Restock')?'restock':x.category==='Balance correction'?'adj':x.dir,ref:x.sale_id,sid:x.stock_id,qty:sq[x.stock_id]}));
+  m.forEach(x=>{const b={date:D(x.created_at),at:x.created_at,cat:'Move',note:x.note||'',kind:'move',ref:x.id};S.tx.push({...b,id:x.id+'o',w:x.from_id,amt:-x.amount,to:x.to_id},{...b,id:x.id+'i',w:x.to_id,amt:+x.amount,from:x.from_id})});
+  S.sales=s.map(x=>({id:x.id,date:D(x.created_at),at:x.created_at,pid:x.product_id,name:(S.products.find(q=>q.id===x.product_id)||{name:'Deleted product'}).name,qty:x.qty,price:+x.price,buy:+x.buy,cust:x.customer||'',w:x.wallet_id}));
+  S.ad=!!(pr.data&&pr.data.is_admin);S.email=u.email;S.users=[];
+  if(S.ad){const r=await sb.rpc('admin_overview');S.users=r.data||[]}
+  try{localStorage.setItem('mt_cache',JSON.stringify(S))}catch(e){}
+  R()}catch(e){const c=localStorage.getItem('mt_cache');if(c){try{S=JSON.parse(c);R();return toast('Offline. Showing your last saved data.',1)}catch(x){}}bad(e.message||'Could not load your data')}}
+function setup(){$('#app').innerHTML=`<div class="login"><img src="icon-192.png" alt=""><div class="card"><h2>Connect your database</h2><p class="m">Paste the Project URL and anon key from Supabase, under Project Settings then API. You only do this once on this device.</p><label>Project URL<input id="su" placeholder="https://xxxx.supabase.co"></label><label>Anon key<input id="sk"></label><button style="width:100%;margin-top:12px" data-a="sv">Save and continue</button></div></div>`}
+function login(){$('#app').innerHTML=`<div class="login"><img src="icon-192.png" alt=""><h2>Seller &amp; Money Tracker</h2><div class="card"><form id="lf"><label>Email<input id="em" type="email" autocomplete="email"></label><label>Password (6+ characters)<input id="pw" type="password" autocomplete="current-password"></label><button>Sign in</button><button type="button" class="g" data-a="reg">Create account</button></form><div class="m" style="margin-top:10px">The first account created becomes the admin.</div></div><div style="text-align:center"><button class="g sm" data-a="cp">Change database</button></div></div>`;$('#lf').onsubmit=e=>{e.preventDefault();auth(0)}}
+async function auth(up){const c={email:$('#em').value.trim(),password:$('#pw').value};if(!c.email||c.password.length<6)return bad('Enter your email and a password of 6+ characters');
+ const{error,data}=up?await sb.auth.signUp(c):await sb.auth.signInWithPassword(c);if(error)return bad(error.message);if(up&&!data.session)return toast('Check your email to confirm, then sign in');load()}
+async function boot(){$('#app').innerHTML='<div class="empty" style="padding-top:40vh">Loading…</div>';
+ if(!window.supabase)return $('#app').innerHTML='<div class="empty" style="padding-top:30vh">Could not load the app libraries. Check your connection and reload.</div>';
+ if(!CFG.u||!CFG.k)return setup();sb=supabase.createClient(CFG.u,CFG.k);const{data:{session}}=await sb.auth.getSession();session?load():login()}
+
+/* ---------- data tools ---------- */
+function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const A={close:X,tab:id=>{tab=id;R();scrollTo(0,0)},in:()=>ent('in'),out:()=>ent('out'),move:mov,addw:()=>wf(),ew:wf,addp:()=>pf(),ep:pf,sell:sf,rs:rf,etx,addo:()=>of(),eo:of,reg:()=>auth(1),
+sv:()=>{const u=$('#su').value.trim(),k=$('#sk').value.trim();if(!/^https:\/\/.+/.test(u)||k.length<20)return bad('Enter the full project URL and anon key');localStorage.setItem('mt_url',u.replace(/\/$/,''));localStorage.setItem('mt_key',k);location.reload()},
+cp:()=>{localStorage.removeItem('mt_url');localStorage.removeItem('mt_key');location.reload()},
+so:()=>sb.auth.signOut().then(()=>{localStorage.removeItem('mt_cache');S.owners=[];S.wallets=[];S.tx=[];S.sales=[];S.products=[];tab='dash';login()}),
+bk:()=>{const{users,...d}=S;dl('money-tracker-backup-'+today()+'.json',JSON.stringify(d),'application/json');toast('Backup downloaded')},
+csv:()=>{const c=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';dl('activity-'+today()+'.csv',['Date,Wallet,Owner,Type,Category,Note,Amount'].concat(S.tx.map(t=>{const w=wal(t.w)||{};return [t.date,w.name,(own(w.owner)||{}).name,t.kind,t.cat,t.note,t.amt].map(c).join(',')})).join('\n'),'text/csv')},
+ins:async()=>{if(!ip)return;ip.prompt();await ip.userChoice;ip=null;R()}};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&A[t.dataset.a])A[t.dataset.a](t.dataset.id)});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.s){t.dataset.s==='OF'?OF=t.value:RG=t.value;R()}
+ else if(t.id==='cur'){S.cur=t.value.trim()||'RWF';localStorage.setItem('mt_cur',S.cur);toast('Saved')}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;$('#lst').innerHTML=actList()}});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;if(S.email)R()});
+addEventListener('appinstalled',()=>{ip=null;if(S.email)R()});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+boot();
+</script></body></html>
